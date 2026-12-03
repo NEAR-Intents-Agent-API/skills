@@ -46,6 +46,16 @@ the poller. The API is the source of truth; your table is a cache plus your retr
 With company-as-owner, the policy still bounds the agent, so a compromised agent runtime cannot
 exceed it; protect the owner key separately from the runtime that holds grant tokens.
 
+**A main agent that manages sub-agents.** A NEAR owner is its account, so the owner can add a
+dedicated FullAccess key to that account and give it to a main agent. The main agent then signs
+`agent_create`, `policy_update` and `grant_issue` for the sub-agents the account owns, with the
+server-side signer ([signing.md](signing.md)), and no human signs each change. To take the power
+back, delete that key from the account: its next signature is refused (`owner_proof_invalid` for a
+`nep413` message, `owner_key_not_full_access` for a `nep366` delegate). The key controls the whole
+NEAR account, not only these agents: its funds, its other keys and its contracts. Use an account made
+for this, and know that the main agent can also rewrite the policy of any agent that account owns,
+its own too if that account owns it.
+
 ## Multi-tenant SaaS
 
 - One API key per environment (the portal allows 10 live keys per partner); tag every agent with `external_user_id` = your user id and

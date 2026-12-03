@@ -18,7 +18,7 @@ The API splits that into three roles:
 
 ```
 agent account (1 per agent)
-├── owner         one wallet: NEAR | EVM | passkey   (fixed at creation, no rotation)
+├── owner         one wallet: NEAR account | EVM key | passkey   (fixed at creation)
 ├── policy        ONE complete, owner-signed rulebook: WHAT may happen
 │   actions, assets, limits, destinations, USD budget, limit-order price bound, timelock, approval, frozen
 └── grants        0..50 live grants: WHO may act
@@ -118,8 +118,11 @@ Both return a `correlation_id`; `GET /v1/status?correlation_id=` reads either.
 
 ## Owners
 
-- **NEAR**: a named account (`alice.near`) and one of its **FullAccess** ed25519 keys. Signs
-  `nep366` (on-chain changes, gasless: the API's sponsor pays) and `nep413` (off-chain).
+- **NEAR**: the named account (`alice.near`), not one key: any live **FullAccess** key of it signs every
+  owner action, so a key added later signs too and a deleted one stops. `public_key` is optional and
+  informational. A function-call key is refused. Signs `nep366` (on-chain changes, gasless: the API's
+  sponsor pays) and `nep413` (off-chain). An agent created before this keeps its original key as the
+  only approval voter at the wallet provider until the next on-chain policy write, signed by that key.
 - **EVM**: any secp256k1 EOA (MetaMask, Rabby, a KMS key). The API derives a deterministic NEAR
   account from the public key and deploys it on first use, sponsored. Signs `eip712`. No
   EIP-1271 contract wallets. **Off by default for new agents** while the EVM wallet build is a
@@ -128,9 +131,9 @@ Both return a `correlation_id`; `GET /v1/status?correlation_id=` reads either.
 - **Passkey**: WebAuthn ES256 credential; also gets a derived NEAR account. Signs `webauthn` in
   the browser only.
 
-The owner is fixed for the account's life: no key rotation, no recovery, no transfer of
-ownership. Pick the owner type deliberately. Every owner type can use `owner_approval` and vote
-with `approval_vote`; EVM and passkey votes are confirmed by the owner's `0s` wallet.
+The owner is fixed for the account's life: no recovery, no transfer of ownership (a NEAR owner
+rotates keys on its own account). Pick the owner type deliberately. Every owner type can use
+`owner_approval` and vote with `approval_vote`; EVM and passkey votes are confirmed by the owner's `0s` wallet.
 
 ## Money and assets
 

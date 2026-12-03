@@ -29,15 +29,16 @@ signed_data = { ...intent, public_key: "ed25519:<base58 pubkey>", signature: bas
 ```
 
 Browser wallets: `wallet.signMessage({ message, recipient, nonce: Uint8Array })` — decode the
-base64 nonce to bytes first. The key must be a **FullAccess** key of `signer.account_id`
-(otherwise `owner_key_not_full_access`).
+base64 nonce to bytes first. Sign with **any live FullAccess key** of `signer.account_id`: the account is
+the owner, not one key (a function-call key is `owner_key_not_full_access`; a key the account does not
+hold is `owner_proof_invalid`). Send the key you signed with as `public_key`.
 
 ## nep366 — gasless NEAR delegate action (on chain)
 
 Payload: `{ receiverId, actions: [ { type: "FunctionCall", params: { methodName, args, gas, deposit } } ] }`
 (1–2 actions; `args` is a JSON object; `gas` and `deposit` are decimal strings).
 
-The signer needs chain state: query the owner's access key (`view_access_key`, finality
+The signer needs chain state: query the signing key's access key on the owner account (`view_access_key`, finality
 `optimistic`: the API acknowledges an owner write about 2 blocks before it is final, so a `final`
 read can return the previous nonce) on a NEAR mainnet RPC (e.g. `https://free.rpc.fastnear.com`,
 `https://rpc.mainnet.near.org`).

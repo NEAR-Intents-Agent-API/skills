@@ -489,8 +489,9 @@ def evm_owner(private_key: str, chain_id: int = 1) -> dict[str, Any]:
     return {"type": "evm", "address": account.address.lower(), "chain_id": chain_id, "public_key": public}
 
 
-def near_owner(account_id: str, key: NearKey) -> dict[str, str]:
-    return {"type": "near", "account_id": account_id, "public_key": key.public_key}
+def near_owner(account_id: str) -> dict[str, str]:
+    """The account is the owner; any live FullAccess key of it signs."""
+    return {"type": "near", "account_id": account_id}
 
 
 def sign_intent(

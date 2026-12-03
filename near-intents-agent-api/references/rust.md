@@ -42,7 +42,7 @@ Bodies and responses are `serde_json::Value`. For anything without a helper use
 use near_intents_agent_api::{NearKey, sign_intent};
 
 let key = NearKey::from_secret(&std::env::var("AGENT_OWNER_PRIVATE_KEY")?)?;
-let owner = json!({ "type": "near", "account_id": account_id, "public_key": key.public_key() });
+let owner = json!({ "type": "near", "account_id": account_id });   // the account; any live FullAccess key signs
 
 let generated = api.generate_intent(&json!({
     "type": "agent_create", "name": "Treasury bot", "owner": owner, "policy": policy

@@ -59,6 +59,9 @@ concurrent `wait_ms` long-polls per key, 50 live grants per agent.
 Everything (policy assets, limits, executions) uses `asset_id`, for example
 `nep141:wrap.near` (wNEAR, 24 decimals) or the USDC id for the chain you want. Amounts are
 atomic strings: `to_atomic("1.5", 24)`. `price` is USD per whole token, `null` when unknown.
+Ondo tokens on `bsc` (`TSLAon`, `USDY`, …) and Earn vault tokens (`TLO`) are ordinary asset ids in
+this list. Each has a minimum swap size set by its liquidity; below it a swap is refused with
+`route_unavailable`.
 
 ## 4. Create the agent account (owner signs once)
 
@@ -71,7 +74,7 @@ Content-Type: application/json
   "type": "agent_create",
   "name": "Trading assistant",
   "external_user_id": "user_123",
-  "owner": { "type": "near", "account_id": "alice.near", "public_key": "ed25519:…" },
+  "owner": { "type": "near", "account_id": "alice.near" },
   "policy": {
     "frozen": false,
     "actions": ["swap"],
@@ -110,7 +113,7 @@ POST /v1/submit-intent
 `owner` shapes:
 
 ```json
-{ "type": "near", "account_id": "alice.near", "public_key": "ed25519:…" }
+{ "type": "near", "account_id": "alice.near" }               // public_key? is optional and informational
 { "type": "evm", "address": "0xabc…(lowercase)", "chain_id": 1, "public_key": "0x<128 hex, uncompressed, no 04>" }
 { "type": "passkey", "credential_id": "<b64url>", "public_key": "<b64url DER SPKI P-256>", "rp_id": "example.com", "origin": "https://example.com" }
 ```
@@ -126,7 +129,8 @@ the status reaches `SUCCESS`, read `details.grant_install`: use the token only o
 continue with section 5. `expires_at` must outlast the 10-minute signing window, and a token that
 is already bound to a grant is refused by `generate-intent`.
 
-A NEAR owner key must be a **FullAccess** key on that account. EVM and passkey owners need no
+A NEAR owner is its account: any live **FullAccess** key of it signs every owner action, one added
+later as well, and a function-call key is refused (`owner_key_not_full_access`). EVM and passkey owners need no
 NEAR account: the API derives one and deploys it on first use, sponsored.
 
 ## 5. Issue a grant for the agent

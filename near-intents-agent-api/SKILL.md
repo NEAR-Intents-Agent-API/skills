@@ -177,7 +177,7 @@ The Python and Rust signers are verified byte-for-byte against near-api-js and v
 | Statuses, polling, idempotency, finding an operation by its key after a lost response, `UNCERTAIN`, `/recover`, operation proofs, verifying receipts | [references/status-and-recovery.md](references/status-and-recovery.md) |
 | Sign NEAR Intents payloads, Solana logins or transfers with the agent's EVM/Solana key (`sign-intent`, `sign-in`, `sign-transfer`); let the owner authorize one payout outside the standing lists (`payout_authorize`) | [references/sign-intent.md](references/sign-intent.md) |
 | Handle an error code | [references/errors.md](references/errors.md) |
-| Design the integration (data model, AI tools, key ownership models, security) | [references/architecture.md](references/architecture.md) |
+| Design the integration (data model, AI tools, key ownership models incl. a main agent with its own owner key, security) | [references/architecture.md](references/architecture.md) |
 | Find a runnable example for a flow | [references/examples.md](references/examples.md) |
 
 ## When writing code for a user

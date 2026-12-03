@@ -34,7 +34,7 @@ const generated = await api.generateIntent({
   type: "agent_create",
   name: "Trading assistant",
   external_user_id: user.id,
-  owner: { type: "near", account_id: "alice.near", public_key: "ed25519:…" },
+  owner: { type: "near", account_id: "alice.near" },   // any live FullAccess key of the account signs; `public_key` is optional (SDK 0.9.8)
   policy,
 });
 // generated: { correlation_id, agent_id, intent: { standard, payload }, preview, expires_at, signer, idempotencyKey }
@@ -228,7 +228,7 @@ const deposit = await api.deposit(agentId, { origin_asset: usdcOnBase }, { idemp
 Also: `withdraw`, `transfer`, `shield`, `recover(agentId, { correlation_id, request }, { idempotencyKey })`.
 `unshield` is deprecated: the API refuses every request with `public_balance_exit_only`.
 
-A `min_amount_out` above a fresh quote's guaranteed output throws `below_min_amount_out`, and a `max_amount_in` below its `amount_in` throws `above_max_amount_in` (both 409, nothing sent; change the figure, new key); a dry run whose quote already misses the figure warns with the same code. A withdrawal with a `memo` is `validation_failed`, and a public-balance withdrawal to chain `near` takes `amount` alone (SDK 0.9.6).
+A `min_amount_out` above a fresh quote's guaranteed output throws `below_min_amount_out`, and a `max_amount_in` below its `amount_in` throws `above_max_amount_in` (both 409, nothing sent; change the figure, new key). The fresh quote's figure is in `error.errors[0].meta?.quoted_min_amount_out` or `quoted_amount_in` (SDK 0.9.8). A dry run whose quote already misses the figure warns with the same code. A withdrawal with a `memo` is `validation_failed`, and a public-balance withdrawal to chain `near` takes `amount` alone (SDK 0.9.6).
 
 `confidential` defaults to `true`. `swap`, `placeLimitOrder`, `transfer` and `deposit` throw
 `AgentApiError` with `code: "public_balance_exit_only"` (400, `layer: "request"`, not retryable) for
@@ -271,7 +271,7 @@ retained operations the key admitted (newest first, as `getHistory` entries), `r
 detail was purged after retention (the key stays spent). Both empty is inconclusive; only a same-key,
 same-body replay under the original grant settles it
 ([status-and-recovery.md](status-and-recovery.md#lost-the-response-look-the-key-up)). It needs
-SDK 0.9.3 or later (`npm i @near-intents-agent-api/sdk@^0.9.7` installs the current one), which also types `ApprovalView.votes` and
+SDK 0.9.3 or later (`npm i @near-intents-agent-api/sdk@^0.9.8` installs the current one), which also types `ApprovalView.votes` and
 the `recipient_storage_unregistered` code:
 
 ```ts
@@ -452,10 +452,10 @@ import { actions, encodeDelegateAction, encodeSignedDelegate, JsonRpcProvider, K
 async function signNearIntent(generated, keyPair: KeyPair, rpcUrl: string) {
   const { intent, signer } = generated;
   if (intent.standard === "nep413")
-    return { ...intent, public_key: signer.public_key,
+    return { ...intent, public_key: keyPair.getPublicKey().toString(),
              signature: await signNep413(keyPair, { ...intent.payload, nonce: Buffer.from(intent.payload.nonce, "base64") }) };
   const access = await new JsonRpcProvider({ url: rpcUrl }).viewAccessKey({
-    accountId: signer.account_id, publicKey: signer.public_key, finalityQuery: { finality: "optimistic" } });
+    accountId: signer.account_id, publicKey: keyPair.getPublicKey().toString(), finalityQuery: { finality: "optimistic" } });
   const delegateAction = {
     senderId: signer.account_id, receiverId: intent.payload.receiverId, publicKey: keyPair.getPublicKey(),
     nonce: access.nonce + 1n, maxBlockHeight: BigInt(access.block_height) + 120n,

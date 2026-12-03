@@ -41,10 +41,20 @@ the poller. The API is the source of truth; your table is a cache plus your retr
 |---|---|---|---|
 | **User-owned key** (recommended) | the end user's wallet | consumer apps, wallets, AI assistants | user signs in the browser; you never touch the key |
 | **Company-as-owner** | your company (KMS/HSM key, EVM recommended) | treasury bots, B2B automation, internal agents | sign `eip712` digests with KMS; you hold that key and control its approvals; add your own approvals around it |
-| **Passkey owner** | user's authenticator | mobile/web without crypto wallets | needs your WebAuthn registration flow; no owner approval votes |
+| **Passkey owner** | user's authenticator | mobile/web without crypto wallets | needs your WebAuthn registration flow; votes on approvals with the passkey |
 
 With company-as-owner, the policy still bounds the agent, so a compromised agent runtime cannot
 exceed it; protect the owner key separately from the runtime that holds grant tokens.
+
+**A main agent that manages sub-agents.** A NEAR owner is its account, so the owner can add a
+dedicated FullAccess key to that account and give it to a main agent. The main agent then signs
+`agent_create`, `policy_update` and `grant_issue` for the sub-agents the account owns, with the
+server-side signer ([signing.md](signing.md)), and no human signs each change. To take the power
+back, delete that key from the account: its next signature is refused (`owner_proof_invalid` for a
+`nep413` message, `owner_key_not_full_access` for a `nep366` delegate). The key controls the whole
+NEAR account, not only these agents: its funds, its other keys and its contracts. Use an account made
+for this, and know that the main agent can also rewrite the policy of any agent that account owns,
+its own too if that account owns it.
 
 ## Multi-tenant SaaS
 

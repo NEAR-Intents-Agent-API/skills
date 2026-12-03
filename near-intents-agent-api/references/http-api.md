@@ -31,7 +31,8 @@ guide is `GET /llms.txt`. If this file and the server disagree, the server wins.
   Branch on `errors[0].code`; `layer` (`request|auth|grant|policy|budget|balance|provider|api`)
   says whose rule refused. `meta.retryable`, `meta.available_at`, `meta.min_amount` (on
   `amount_too_low`, when the provider states it), `meta.available_amount` (on
-  `insufficient_balance`), and `Retry-After` header on 429/503. See
+  `insufficient_balance`), `meta.quoted_min_amount_out` / `meta.quoted_amount_in` (on
+  `below_min_amount_out` / `above_max_amount_in`), and `Retry-After` header on 429/503. See
   [errors.md](errors.md).
 
 ## Endpoint catalogue
@@ -312,7 +313,7 @@ AgentView = {
   status: "PENDING" | "ACTIVE" | "ARCHIVED" | "DELETED" | "ABANDONED",
   archived, deleted,
   owner: OwnerWallet | null,
-  owner_account: { account_id, public_key, authority: "wallet" } | null,
+  owner_account: { account_id, public_key?, authority: "wallet" } | null,
   wallet: { wallet_id, near_account_id } | null,
   created_at,
   cooldowns: { policy_change_available_at: string | null, unfreeze_available_at: string | null }
@@ -348,11 +349,11 @@ ApprovalView = { approval_id, wallet_id, wallet_pubkey, request_hash,
                  request_type, request_data, required_approvals, expires_at,
                  votes: [{ voter, verdict: "approve" | "reject", voted_at }] }
                  // votes: owner votes submitted through this API, oldest first, [] when none; voter is the
-                 // owner's principal id (near:<account>:<public_key>, evm:<account>, passkey:<account>).
+                 // owner's principal id (near:<account>:<public_key of the key that signed>, evm:<account>, passkey:<account>).
                  // A vote cast directly at the provider is not listed.
 
 OwnerWallet =
-  | { type: "near", account_id, public_key: "ed25519:…" }
+  | { type: "near", account_id, public_key?: "ed25519:…" }   // the account is the owner; any live FullAccess key signs, public_key is informational
   | { type: "evm", address: "0x…" (lowercase), chain_id: number, public_key: "0x" + 128 hex }
   | { type: "passkey", credential_id, public_key (b64url DER SPKI), rp_id, origin }
 ```

@@ -44,7 +44,7 @@ Helpers: `create_idempotency_key()`, `create_grant_credential()` → `{token, co
 from near_intents_agent_api import NearKey, near_owner, sign_intent, run_owner_intent
 
 key = NearKey(os.environ["AGENT_OWNER_PRIVATE_KEY"])            # ed25519:<base58 seed+pub>
-owner = near_owner(os.environ["AGENT_OWNER_ACCOUNT_ID"], key)
+owner = near_owner(os.environ["AGENT_OWNER_ACCOUNT_ID"])      # the account; any live FullAccess key signs
 
 status = run_owner_intent(
     api,

@@ -26,7 +26,7 @@ The API builds the exact bytes, so the partner never assembles anything security
 | `grant_revoke` | `grant_id` | committed operations still finish. Your API key can revoke a grant with no signature: [grants.md](grants.md#revoke) |
 | `execution_cancel` | `correlation_id` of a `QUEUED` op | only while the timelock holds it |
 | `payout_authorize` | `key: "evm" \| "solana"`, `payout: { origin_asset, amount_in, destination_asset, min_amount_out, recipient, recipient_type }`, `valid_until` | one 1Click deposit the key may pay through `sign-intent` outside `sign_intent.receivers` / `withdrawals`: [sign-intent.md](sign-intent.md#paying-one-deposit-the-owner-signed). `amount_in` is a ceiling, `min_amount_out` a floor, `valid_until` 5 minutes to 24 hours ahead; `preview.payout` shows the terms with the chain the API read |
-| `approval_vote` | `approval_id`, `verdict: "approve" \| "reject"` | any owner; EVM/passkey votes go through their `0s` wallet |
+| `approval_vote` | `approval_id`, `verdict: "approve" \| "reject"` | any owner, any FullAccess key of a NEAR owner; EVM/passkey votes go through their `0s` wallet |
 
 ## Generate response
 
@@ -92,7 +92,7 @@ outlast the 10-minute signing window.
 
 | standard | `signed_data` = intent + |
 |---|---|
-| `nep413` | `public_key: "ed25519:…"`, `signature` (base64, base58, `ed25519:<b58>` or hex) |
+| `nep413` | `public_key: "ed25519:…"` (the FullAccess key that signed), `signature` (base64, base58, `ed25519:<b58>` or hex) |
 | `nep366` | `signed_delegate` (base64 borsh `SignedDelegate`) |
 | `eip712` | `signature: "0x…"` (65 bytes, 130 hex) |
 | `webauthn` | `credential: AuthenticationResponseJSON` (from `@simplewebauthn/browser`) |
@@ -166,8 +166,9 @@ Adapt to your wallet library's result shape (near-connect / wallet-selector retu
 | `intent_expired` (409) | signing window closed → generate again |
 | `intent_payload_mismatch`, `intent_standard_mismatch` | the payload or standard was altered → sign the original |
 | `signature_invalid` | malformed wallet output → submit exactly what the wallet returned |
-| `signer_mismatch` | wrong key/account signed → have the `signer` wallet sign |
-| `owner_key_not_full_access` (403) | NEAR key is a function-call key → use a FullAccess key |
+| `signer_mismatch` | wrong account signed → have the `signer` wallet sign |
+| `owner_key_not_full_access` (403) | the NEAR key is a function-call key (or, on a `nep366` delegate, not a key of the owner account) → sign with any FullAccess key of the owner account |
+| `owner_proof_invalid` (401) | a `nep413` signature that is bad, or from a key the owner account does not hold → sign again with a live FullAccess key |
 | `owner_nonce_invalid` | intent already used/expired → generate again |
 | `owner_command_stale` (409) | the intent was signed for an earlier owner state, or is the signature of a deletion that was later restored → generate again and sign again |
 | `limit_orders_open` (409) | `agent_delete`: a limit order is not payout-final yet → cancel or let it settle, then delete again |
@@ -217,7 +218,7 @@ with that `correlation_id` before `execute_after`.
 
 **Approve a payment** (policy `owner_approval: true`, any owner type): list `GET …/approvals`, show
 `request_data`, then `approval_vote` with `verdict`. Each approval's `votes` lists the owner votes
-submitted through this API (`{ voter, verdict, voted_at }`, oldest first, `voter` = the owner's principal id,
+submitted through this API (`{ voter, verdict, voted_at }`, oldest first, `voter` = the owner's principal id, `near:<account>:<key that signed>` for a NEAR owner,
 `[]` when none); a vote cast directly at the provider is not listed. At most 100 requests per agent wait at once:
 the next is refused with `approval_backlog_full` (409, nothing sent) until the owner votes on one. The execution moves out of
 `PENDING_APPROVAL`; keep polling its `op_…` id. `reject` ends it and releases its budget

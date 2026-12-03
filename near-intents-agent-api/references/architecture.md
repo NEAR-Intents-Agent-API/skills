@@ -41,7 +41,7 @@ the poller. The API is the source of truth; your table is a cache plus your retr
 |---|---|---|---|
 | **User-owned key** (recommended) | the end user's wallet | consumer apps, wallets, AI assistants | user signs in the browser; you never touch the key |
 | **Company-as-owner** | your company (KMS/HSM key, EVM recommended) | treasury bots, B2B automation, internal agents | sign `eip712` digests with KMS; you hold that key and control its approvals; add your own approvals around it |
-| **Passkey owner** | user's authenticator | mobile/web without crypto wallets | needs your WebAuthn registration flow; no owner approval votes |
+| **Passkey owner** | user's authenticator | mobile/web without crypto wallets | needs your WebAuthn registration flow; votes on approvals with the passkey |
 
 With company-as-owner, the policy still bounds the agent, so a compromised agent runtime cannot
 exceed it; protect the owner key separately from the runtime that holds grant tokens.

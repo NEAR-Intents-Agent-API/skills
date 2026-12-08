@@ -125,6 +125,7 @@ Every error is a JSON:API document:
 | `provider_limit_reached` | `provider` | 429 | custody provider's daily quota for this wallet: 1,000 operations / rolling 24 h, `dry` previews included, quotes not; nothing sent → new work at `available_at` (don't burn the quota on repeated previews) |
 | `provider_rate_limited` | `provider` | 429 | a provider's rate limiter refused before running; nothing sent; always `Retry-After: 10`. With `meta.retryable` (reads, and calls that took a key): same request, same key, after it. Without it the refusal is recorded → new key after the wait |
 | `provider_refused` | `provider` | 409 (400 on a deposit quote) | the provider refused these terms; on a quote `detail` quotes 1Click's reason. Nothing sent or charged, repeating won't help → change the request, new key |
+| `provider_spend_record_invalid` | `provider` | 502 | the provider cannot read the spend it stored for this account on one token and window, so it cannot apply that limit. Nothing signed or charged, recorded; repeating won't help until the provider repairs it → report the request id |
 | `provider_response_invalid`, `provider_request_mismatch` | `provider` | 502 | treat outcome as unknown → poll status of the same id |
 | **Owner intents** | | | |
 | `intent_expired` | `auth` | 409 | generate a new intent |

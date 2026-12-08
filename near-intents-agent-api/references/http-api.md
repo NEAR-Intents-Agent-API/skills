@@ -347,6 +347,7 @@ GrantView = { grant_id, agent_id, wallet_id, label, issued_at, expires_at,
 ApprovalView = { approval_id, wallet_id, wallet_pubkey, request_hash,
                  status: "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED",
                  request_type, request_data, required_approvals, expires_at,
+                 valid_until?,   // expires_at in unix seconds; when present, the vote string ends with it
                  votes: [{ voter, verdict: "approve" | "reject", voted_at }] }
                  // votes: owner votes submitted through this API, oldest first, [] when none; voter is the
                  // owner's principal id (near:<account>:<public_key of the key that signed>, evm:<account>, passkey:<account>).

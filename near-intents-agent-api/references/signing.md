@@ -141,8 +141,9 @@ Before the owner signs, recompute the challenge, compare it to `intent.payload.c
 the content against your request. `offchain_message.payload` is the text a NEAR owner signs in
 `nep413` `message` and an EVM owner in the `eip712` payload: canonical JSON of the owner message
 (parse it and check its fields), except `approval_vote`, the plain string
-`verdict:approval_id:wallet_pubkey:request_hash` (build the expected string and compare the whole
-value; `wallet_pubkey` contains a colon). TypeScript: `verifyPasskeyChallenge(generated)` checks
+`verdict:approval_id:wallet_pubkey:request_hash`, followed by `:valid_until` when the approval has
+`valid_until` (its end in unix seconds, the same second as `expires_at`). Build the expected string
+from the approval and compare the whole value; `wallet_pubkey` contains a colon. TypeScript: `verifyPasskeyChallenge(generated)` checks
 either preimage; `offchainMessageChallenge` and `walletRequestChallenge` compute one challenge.
 
 Registration: ES256 (`alg: -7`), user verification required; store the credential id and the
